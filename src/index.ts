@@ -2,9 +2,15 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-
 import { exec } from "child_process";
 import { promisify } from "util";
+
+// Import tool registration functions
+import { registerVulnerabilityTools } from "./tools/vulnerabilities.js";
+import { registerTCITools } from "./tools/tci.js";
+import { registerReadWebDataTool } from "./tools/readWebData.js";
+import { registerJiraTools } from "./tools/jiraTools.js";
+import { browserService } from "./services/browser.js";
 
 const execAsync = promisify(exec);
 
@@ -14,7 +20,7 @@ const server = new McpServer({
     version: "1.0.0",
 });
 
-// Register another tool - get current time
+// Register built-in tool - get current time
 server.registerTool(
     "get_time",
     {
@@ -22,12 +28,12 @@ server.registerTool(
     },
     async () => {
         return {
-            content: [{ type: "text", text: `Current time: ${new Date().toLocaleString()}` }],
+            content: [{ type: "text", text: `Current timesss: ${new Date().toLocaleString()}` }],
         };
     }
 );
 
-// Register new tool - execute command
+// Register built-in tool - execute command
 server.registerTool(
     "execute_command",
     {
@@ -54,11 +60,38 @@ server.registerTool(
     }
 );
 
+// Register Group A: Mock Data Tools
+registerVulnerabilityTools(server);
+registerTCITools(server);
+
+// Register Group B: Playwright Integration
+registerReadWebDataTool(server);
+
+// Register Group C: Jira API Integration
+registerJiraTools(server);
+
+// Graceful shutdown handler
+async function cleanup() {
+    console.error("Shutting down MCP server...");
+    try {
+        await browserService.close();
+        console.error("Browser closed successfully");
+    } catch (error) {
+        console.error("Error closing browser:", error);
+    }
+    process.exit(0);
+}
+
+// Register shutdown handlers
+process.on("SIGINT", cleanup);
+process.on("SIGTERM", cleanup);
+
 // Start the server
 async function main() {
     const transport = new StdioServerTransport();
     await server.connect(transport);
     console.error("MCP Server running on stdio");
+    console.error("Available tools: get_time, execute_command, FetchScanVulnerabilities, FetchTCIItems, ReadWebData, JiraCreateIssue, JiraGetIssue, JiraUpdateIssue");
 }
 
 main().catch(console.error);
