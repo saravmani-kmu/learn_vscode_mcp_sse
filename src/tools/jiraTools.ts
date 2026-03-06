@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createIssue, getIssue, updateIssue } from "../services/jira.js";
 
 export function registerJiraTools(server: McpServer) {
-    // Create Issue Tool
+    // Create Issue Tool .. some modification
     server.registerTool(
         "JiraCreateIssue",
         {
